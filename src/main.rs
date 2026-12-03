@@ -1,5 +1,5 @@
-mod day2;
+mod day3;
 
 fn main() {
-    day2::solve2();
+    day3::solve2();
 }
