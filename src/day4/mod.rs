@@ -41,7 +41,10 @@ fn fill_barcode(incomplete_code: &str) -> usize {
     let unique_characters: HashSet<char> = barcode_characters.chars().collect();
 
     for sequence_len in 1..=incomplete_code.len() {
-        println!("sequence_len: {sequence_len} out of {}", incomplete_code.len());
+        println!(
+            "sequence_len: {sequence_len} out of {}",
+            incomplete_code.len()
+        );
         for sequence in (0..sequence_len)
             .map(|_| unique_characters.iter())
             .multi_cartesian_product()
@@ -72,7 +75,46 @@ pub fn solve() {
     // Some cases will be like "???" which is just one instruction
 }
 
+/// Uses a better algorithm
+/// Rather than necessarily finding the matching sequence, we only need to know
+/// the size of the sequence (or instructions) required to stop conflicting the damaged barcode
+pub fn fill_barcode_2(incomplete_code: &str) -> usize {
+    let chars: Vec<char> = incomplete_code.chars().collect();
+
+    for period in 1..=incomplete_code.len() {
+        let mut sequence: Vec<Option<char>> = vec![None; period];
+        let mut valid = true;
+
+        for (i, c) in chars.iter().enumerate() {
+            if *c == '?' {
+                continue;
+            }
+
+            let slot = &mut sequence[i % period];
+
+            match slot {
+                Some(value) => {
+                    // A conflict is found so we skip this period
+                    if value != c {
+                        valid = false;
+                        break;
+                    }
+                }
+                None => *slot = Some(*c),
+            }
+        }
+
+        if valid {
+            return period;
+        }
+    }
+
+    0
+}
+
 pub fn solve2() {
-    let barcode = std::fs::read_to_string("./src/day4/input.txt").unwrap().replace("\n", "");
-    println!("{}", fill_barcode(&barcode));
+    let barcode = std::fs::read_to_string("./src/day4/input.txt")
+        .unwrap()
+        .replace("\n", "");
+    println!("{}", fill_barcode_2(&barcode));
 }
