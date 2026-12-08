@@ -1,10 +1,31 @@
 use std::collections::{HashMap, HashSet};
-use z3::{Solver, ast::Int};
+use z3::{Solver, ast::{Int, Bool}};
 
 #[derive(Clone, Debug, PartialEq, Hash, Eq)]
 struct Point {
-    x: i32,
-    y: i32,
+    x: Int,
+    y: Int,
+}
+impl Point {
+    fn new_const(x: i32, y: i32) -> Self {
+        Self {
+            x: Int::new_const(x),
+            y: Int::new_const(y),
+        }
+    }
+
+    fn is_midpoint(&self, other1: &Self, other2: &Self) -> Bool {
+        let two = Int::from_i64(2);
+        let mid_x = (&two * &self.x).eq(&(&other1.x + &other2.x));
+        let mid_y = (&two * &self.y).eq(&(&other1.y + &other2.y));
+        Bool::and(&[&mid_x, &mid_y])
+    }
+
+    fn is_offset(&self, from: &Self, offset: &Self) -> Bool {
+        let p_x = (self.x).eq(&from.x+&offset.x);
+        let p_y = (self.y).eq(&from.y+&offset.y);
+        Bool::and(&[p_x, p_y])
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -104,9 +125,7 @@ pub fn solve2() {
     let input = std::fs::read_to_string("./src/day7/input.txt").unwrap();
 
     let mut positions: HashMap<String, PositionCertainty> = HashMap::new();
-
-    // Going to try solving this another time using z3
-    let solver = Solver::new();
+    let mut consts: HashMap<&str, Point> = HashMap::new();
 
     for line in input.lines() {
         let (label, information) = line.split_once(" ").unwrap();
@@ -145,36 +164,7 @@ pub fn solve2() {
         }
     }
 
-    // Force position resolution of all labels
-    for (label, pos) in positions.clone() {
-        get_pos(&mut positions, &label);
-    }
+    let solver = Solver::new();
 
-    let known_positions: Vec<_> = positions
-        .iter()
-        .filter(|p| match p {
-            (_, PositionCertainty::LocatedAt(_)) => true,
-            _ => false,
-        })
-        .collect();
-
-    let mut grid: HashSet<Point> = HashSet::new();
-
-    for (_, pos) in known_positions {
-        let coords = match pos {
-            PositionCertainty::LocatedAt(point) => point,
-            _ => panic!("Some fucky shit happened"),
-        };
-        grid.insert(coords.clone());
-    }
-    let min_x = grid.iter().map(|p| p.x).min().unwrap();
-    let max_x = grid.iter().map(|p| p.x).max().unwrap();
-
-    let min_y = grid.iter().map(|p| p.y).min().unwrap();
-    let max_y = grid.iter().map(|p| p.y).max().unwrap();
-
-    // Go over the entire grid to check for X shapes
-    for y in 0..max_y - min_y {
-        for x in 0..max_x - min_x {}
-    }
+    println!("{:?}", get_pos(&mut positions, "CGSJ"));
 }
